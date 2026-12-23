@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Bitwarden 密码库整理助手 v1.0.0</title>
+<style>
+:root{
+  --bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#667085;--line:#e6eaf0;
+  --blue:#315efb;--blue2:#edf2ff;--green:#16845b;--greenbg:#e9f7f0;
+  --amber:#a86608;--amberbg:#fff5df;--red:#b42318;--redbg:#fff0ee;
+  --shadow:0 12px 34px rgba(25,42,70,.07);--radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 22px 64px}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:24px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-size:12px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:#19a56f;box-shadow:0 0 0 4px #dff5e9}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.2;letter-spacing:-.04em;margin:9px 0 10px}
+.lead{color:var(--muted);max-width:680px;margin:0}
+.local-pill{white-space:nowrap;border:1px solid #bde8d2;background:#f0fbf5;color:#13764f;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0}
+.panel h2{font-size:17px;margin:0 0 5px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.step{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px}
+.step b{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--blue2);color:var(--blue);font-size:13px}
+.step span{font-size:13px;font-weight:650}
+.drop{margin-top:17px;border:1.5px dashed #b8c5da;border-radius:15px;background:#fafcff;padding:28px 18px;text-align:center;transition:.15s}
+.drop.drag{border-color:var(--blue);background:#f2f5ff}
+.upload-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--blue2);color:var(--blue);margin:0 auto 10px;font-size:22px}
+.drop strong{display:block;font-size:15px}
+.drop p{margin:5px 0 14px;color:var(--muted);font-size:13px}
+.btn{border:0;border-radius:11px;padding:10px 15px;font-weight:700;font-size:13px;transition:.15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--blue);color:#fff}.primary:hover:not(:disabled){background:#244ce0}
+.secondary{background:#f1f3f7;color:#344054}.secondary:hover:not(:disabled){background:#e7eaf0}
+.ghost{background:transparent;color:#475467;border:1px solid var(--line)}.ghost:hover:not(:disabled){background:#f8fafc}
+.danger{background:var(--redbg);color:var(--red)}
+input[type=file]{display:none}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:12px;font-size:13px;margin-top:16px}
+.notice.warn{background:var(--amberbg);color:#80520b}
+.notice.info{background:#eff5ff;color:#244a9b}
+.notice strong{display:block;margin-bottom:2px}
+.hidden{display:none!important}
+.filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.filetag{background:#f2f4f7;border-radius:9px;padding:7px 10px;font-size:12px;color:#475467;max-width:100%;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}
+.stat .label{font-size:12px;color:var(--muted)}
+.stat .num{font-size:27px;line-height:1.2;font-weight:780;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+.stat .hint{font-size:11px;color:var(--muted);margin-top:4px}
+.stat.safe .num{color:var(--green)}.stat.conflict .num{color:var(--amber)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 12px}
+.toolbar h2{margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.group-list{display:grid;gap:12px;margin-top:14px}
+.group{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#fff}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#fbfcfe;border-bottom:1px solid var(--line)}
+.group-title{font-weight:750;font-size:14px}
+.group-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:750;white-space:nowrap}
+.badge.safe{background:var(--greenbg);color:var(--green)}
+.badge.conflict{background:var(--amberbg);color:var(--amber)}
+.records{padding:4px 15px}
+.record{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid #eef0f4}
+.record:last-child{border-bottom:0}
+.record-name{font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.record-sub{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.record-flags{font-size:11px;color:#667085;margin-top:4px}
+.record select{align-self:center;max-width:145px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:white;color:#344054;font-size:12px}
+.group-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#fcfcfd;border-top:1px solid var(--line)}
+.group-foot p{margin:0;font-size:12px;color:var(--muted)}
+.empty{padding:35px 18px;text-align:center;border:1px dashed #d4dbe5;border-radius:14px;color:var(--muted);background:#fcfdff}
+.empty .check{font-size:25px;color:var(--green);margin-bottom:6px}
+.footer-note{color:var(--muted);font-size:12px;margin-top:20px}
+.otp-text{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:12px;background:#fcfdff;color:var(--ink);font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;margin-top:12px}
+.otp-list{display:grid;gap:10px;margin-top:14px}
+.otp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,330px);gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.otp-row-title{font-weight:750;font-size:13px;overflow-wrap:anywhere}
+.otp-row-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:3px}
+.otp-row select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;color:#344054;font-size:12px}
+.otp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.otp-status{font-size:11px;color:var(--green);margin-top:4px}
+@media(max-width:720px){.otp-row{grid-template-columns:1fr}.otp-row select{max-width:100%}}
+.import-guide{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.guide{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}
+.guide b{display:block;font-size:13px;margin-bottom:4px}
+.guide span{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#172033;color:#fff;padding:11px 16px;border-radius:11px;box-shadow:var(--shadow);font-size:13px;z-index:20;max-width:calc(100vw - 30px)}
+@media(max-width:720px){
+ .wrap{padding:23px 14px 45px}.hero{display:block}.local-pill{display:inline-flex;margin-top:15px}
+ .steps{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
+ .panel{padding:17px}.import-guide{grid-template-columns:1fr}
+ .group-foot{align-items:flex-start;flex-direction:column}.record{grid-template-columns:1fr}.record select{max-width:100%;width:100%}
+}
+
+#reviewJump{font:inherit;text-align:left;cursor:pointer;color:inherit}
+#reviewJump:hover,.reviewing{border-color:#d99028;background:#fffaf1}
+button.badge{cursor:pointer;border:1px solid #edc58a}
+.pwline,.reviewActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:7px;font-size:12px}
+.pwline code,.detail{overflow-wrap:anywhere;white-space:pre-wrap;font:14px/1.6 Consolas,monospace;max-width:100%;user-select:text}
+.pwline button{cursor:pointer;background:white;border:1px solid #cdd7e6;color:#245bc2;border-radius:7px;padding:4px 9px}
+.detail{background:#f4f7fa;padding:9px;font-size:12px;margin-top:6px}
+.reviewActions{padding:10px 15px;margin:0;border-top:1px solid var(--line)}
+.discard{font-size:13px;align-self:center;color:#ad3434;cursor:pointer}
+.btn.danger{background:#b42318;color:white}
+.group-title{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+#bindPanel label{display:block;font-size:13px;margin:12px 0}
+#bindPanel select,#findLogin{display:block;width:100%;max-width:100%;font:inherit;margin:7px 0;padding:9px;border:1px solid #ccd6e4;border-radius:9px;background:white;color:#203451}
+#bindPanel option{padding:6px}#bindPreview{overflow-wrap:anywhere}#loginTarget{font-size:13px!important}
+
+.hero>div:first-child{min-width:0}
+html[lang=en] .btn{white-space:normal;line-height:1.35;height:auto;min-height:39px}
+html[lang=en] .local-pill{white-space:normal}
+html[lang=en] .group-foot .btn{min-width:130px}
+@media(max-width:700px){.hero{flex-direction:column}.hero>div:last-child{display:flex!important;flex-wrap:wrap;align-items:center}.actions,.actions .btn{max-width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> OFFLINE VAULT TOOL</div>
+      <h1>Bitwarden 密码库整理助手 v1.0.0</h1>
+      <p class="lead">按完整网址去重。子域名、端口、页面路径、参数或密码不同，都会分开保留。</p>
+    </div>
+    <div style="display:grid;gap:10px;justify-items:end"><button type="button" id="language" class="btn secondary">English</button><div class="local-pill">🔒 仅在当前浏览器本地处理</div>
+  </div></header>
+
+  <div class="steps">
+    <div class="step"><b>1</b><span>导入完整保险库 JSON</span></div>
+    <div class="step"><b>2</b><span>检查重复项并合并</span></div>
+    <div class="step"><b>3</b><span>导出后导回 Bitwarden</span></div>
+  </div>
+
+  <section class="panel">
+    <h2>导入密码库文件</h2>
+    <p class="sub">选择 Bitwarden 或 BitMerger 导出的 JSON 文件。建议使用完整保险库导出文件。</p>
+    <div id="dropzone" class="drop">
+      <div class="upload-icon">↑</div>
+      <strong>把 JSON 文件拖到这里</strong>
+      <p>或从电脑中选择文件。文件不会上传到服务器。</p>
+      <button class="btn primary" id="chooseBtn" type="button">选择 JSON 文件</button>
+      <input id="fileInput" type="file" accept=".json,application/json">
+    </div>
+    <div id="fileBar" class="filebar hidden">
+      <span class="filetag" id="fileName"></span>
+      <button class="btn ghost" id="reloadBtn" type="button">重新选择</button>
+      <button class="btn ghost" id="resetBtn" type="button">恢复原始数据</button>
+    </div>
+    <div class="notice warn">
+      <div>⚠️</div>
+      <div><strong>安全提醒</strong>请只在可信任的个人电脑上使用。明文 JSON 等同于密码清单；不要上传、发送或放进网盘。处理完成后，及时删除不再需要的明文文件。此页面不联网、不使用第三方脚本，也不会把数据写入浏览器长期存储。</div>
+    </div>
+    <div id="errorBox" class="notice warn hidden" role="alert"></div>
+  </section>
+
+  <section id="workspace" class="hidden">
+    <section class="panel" id="otpPanel">
+      <h2>导入 Google Authenticator 验证码</h2>
+      <p class="sub">先导入 Bitwarden JSON，再导入 Google Authenticator 转移二维码内容或 otpauth 验证器链接。</p>
+      <div class="notice info">
+        <div>🔐</div>
+        <div><strong>验证码不会自动乱绑</strong>工具会根据账号、条目名称和发行方给出匹配建议；只有你确认后才写入对应 Bitwarden 登录项。找不到匹配项的验证码可以作为独立登录记录保存，之后再补网址。</div>
+      </div>
+      <textarea id="otpText" class="otp-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="粘贴 Google Authenticator 转移二维码解码得到的 otpauth-migration://offline?data=... 内容，或一条/多条 otpauth://totp/... 链接。"></textarea>
+      <div class="otp-actions">
+        <button class="btn primary" id="otpParseBtn" type="button">解析粘贴内容</button>
+        <button class="btn secondary" id="otpFileBtn" type="button">上传二维码图片 / TXT / CSV / JSON</button>
+        <input id="otpFileInput" type="file" accept=".txt,.csv,.json,image/*" multiple>
+      </div>
+      <div id="otpMessage" class="notice info hidden" role="status"></div>
+      <div id="otpPreview" class="hidden">
+        <div class="toolbar">
+          <div><h2>验证码匹配确认</h2><p class="sub">逐条选择绑定目标，或保留为独立验证码记录。</p></div>
+          <span class="badge safe" id="otpCountBadge">0 条验证码</span>
+        </div>
+        <div id="otpList" class="otp-list"></div>
+        <div class="otp-actions">
+          <button class="btn primary" id="otpApplyBtn" type="button">按选择导入验证码</button>
+          <button class="btn ghost" id="otpClearBtn" type="button">清除待导入列表</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel hidden" id="bindPanel">
+  <h2>把库内独立验证码绑定到已有登录项</h2>
+  <p id="bindCount" class="sub"></p>
+  <p class="sub">建议先合并安全组。选择独立验证码，再核对网站、子域名和账号。只列出验证码栏为空的登录项，密钥始终隐藏。</p>
+  <label>1　选择独立验证码<select id="sourceOtp"></select></label>
+  <label>2　查找登录项<input id="findLogin" type="search" placeholder="输入网站、账号或页面路径" autocomplete="off" spellcheck="false"></label>
+  <div id="matchHint" class="sub"></div>
+  <select id="loginTarget" size="6" aria-label="选择要绑定的登录项"></select>
+  <div class="notice info" id="bindPreview"></div>
+  <label><input type="checkbox" id="dropSource"> 绑定后移除独立记录（包括它的备注和其他字段）</label>
+  <div class="otp-actions"><button class="btn primary" type="button" disabled id="bindNow">确认绑定</button><button class="btn secondary" type="button" id="undoBind">撤销上一步</button></div>
+</section>
+<div id="audit" class="notice info"></div>
+    <div class="stats">
+      <div class="stat"><div class="label">当前登录记录</div><div class="num" id="totalCount">0</div><div class="hint">保险库中的登录项</div></div>
+      <div class="stat"><div class="label">重复候选组</div><div class="num" id="groupCount">0</div><div class="hint">含信息不完整的待核对组</div></div>
+      <div class="stat safe"><div class="label">可安全合并</div><div class="num" id="safeCount">0</div><div class="hint">凭据和关键字段一致</div></div>
+      <button type="button" id="reviewJump" class="stat conflict"><div class="label">需要人工检查</div><div class="num" id="conflictCount">0</div><div class="hint">点击跳到待检查记录 ↓</div></button>
+    </div>
+
+    <div class="notice info">
+      <div>ℹ️</div>
+      <div><strong>完全相同，保留最新</strong>登录项只忽略记录 ID、创建及修改时间，其余内容逐项比较。完全相同的副本按最后修改时间保留整条，缺失时用创建时间，时间相同时优先创建较晚的，再按文件顺序取第一条。<br><strong>其他记录</strong>逐字比较用户名、完整网址和匹配设置。多个网址必须全部一致。不同页面即使密码相同也分开保留。除完全相同的副本外，缺少网址或用户名、特殊网址和匹配规则的记录，仅在名称和已有账号、网址信息相同时列入人工检查。密码、验证码、名称或其他关键字段不同则分别保留。列表隐藏查询参数和片段，但比较时仍包含它们。</div>
+    </div>
+
+    <div class="toolbar">
+      <div>
+        <h2>重复项检查</h2>
+        <p class="sub">点击「显示密码」查看完整内容，30 秒后自动隐藏。橙色组可逐条核对，未勾选的记录全部保留。</p>
+      </div>
+      <div class="actions">
+        <button class="btn secondary" id="undoBtn" type="button" disabled>撤销上一步</button>
+        <button class="btn secondary" id="autoBtn" type="button" disabled>合并全部安全组</button>
+        <button class="btn primary" id="exportBtn" type="button">导出整理后的 JSON</button>
+      </div>
+    </div>
+
+    <div id="groupList" class="group-list"></div>
+
+    <div class="panel" style="margin-top:18px;box-shadow:none;background:#fbfcfe">
+      <h2>导回 Bitwarden</h2>
+      <div class="import-guide">
+        <div class="guide"><b>① 打开网页保险库</b><span>登录 vault.bitwarden.com，先确认已备份原保险库。</span></div>
+        <div class="guide"><b>② 使用导入功能</b><span>进入工具 → 导入数据，格式选择 Bitwarden (json)。</span></div>
+        <div class="guide"><b>③ 先在临时库测试</b><span>导入会新增记录，不会自动覆盖旧记录。不要把整理后的完整文件直接导入仍有旧数据的主库。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">验证码导入支持 Google Authenticator 转移数据（otpauth-migration）、otpauth URI，以及带 secret/issuer/name 列的 CSV/JSON；二维码图片仅在浏览器支持 BarcodeDetector 时本地识别。不同子域名及不同页面不列为重复候选。本工具只处理 JSON 中的登录记录及其可见字段。附件文件本体不包含在普通 JSON 导出中；Passkey、组织项目及其他特殊字段请在导出后单独核验。</p>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+"use strict";
+let originalData = null;
+let workingData = null;
+let sourceName = "";
+let undoStack = [];
+let otpEntries = [];
+
+function pushUndo(){
+  undoStack.push({
+    items: clone(workingData.items),
+    otpApplied: otpEntries.map(entry => !!entry.applied)
+  });
+}
+
+const $ = (id) => document.getElementById(id);
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[ch]));
+
+function toast(message){
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(()=>el.classList.add("hidden"),2600);
+}
+function showError(message){
+  const el = $("errorBox");
+  el.textContent = message;
+  el.classList.remove("hidden");
+}
+function clearError(){
+  $("errorBox").classList.add("hidden");
+  $("errorBox").textContent = "";
+}
+function normalizeUsername(value){
+  return String(value ?? "").trim().toLocaleLowerCase();
+}
+function normalizeName(value){
+  return String(value ?? "").trim().toLocaleLowerCase().replace(/\s+/g," ");
+}
+function getHosts(item){
+  const result = new Set();
+  const uris = item && item.login && Array.isArray(item.login.uris) ? item.login.uris : [];
+  for(const entry of uris){
+    const raw = typeof entry === "string" ? entry : entry && entry.uri;
+    if(!raw) continue;
+    try{
+      const url = new URL(/^([a-z][a-z0-9+.-]*:)?\/\//i.test(raw) ? raw : "https://" + raw);
+      let host = url.hostname.toLowerCase();
+      if(host) result.add(host);
+    }catch(_){}
+  }
+  return result;
+}
+
+function addressKey(item){
+  const entries=item.login.uris;
+  if(!Array.isArray(entries)||!entries.length) return null;
+  for(const e of entries){
+    const raw=typeof e==="string"?e:e?.uri;
+    if(typeof raw!=="string" || !/^https?:\/\/[^/?#]/i.test(raw) || /[\s\\]/.test(raw)) return null;
+    if(typeof e==="object" && e.match!=null && ![0,1,2,3].includes(e.match)) return null;
+    try {
+      const u=new URL(raw);
+      if(!u.hostname || u.username || u.password) return null;
+    }catch{ return null; }
+  }
+  // 仅忽略网址列表的排列顺序，保留原始路径、参数、片段和匹配设置。
+  return JSON.stringify(entries.map(stableStringify).sort());
+}
+function displayAddresses(item){
+  if(!Array.isArray(item.login?.uris)) return "";
+  return item.login.uris.map(e=>{
+    const raw=typeof e==="string"?e:e?.uri;
+    try{
+      const u=new URL(raw);
+      if(!/^https?:$/.test(u.protocol)||u.username||u.password) return L("特殊网址（已隐藏）","Special URL (hidden)");
+      return raw.split(/[?#]/)[0]+(raw.includes("?")?"?…":"")+(raw.includes("#")?"#…":"");
+    }catch{return L("非标准网址（已隐藏）","Nonstandard URL (hidden)");}
+  }).join(" 、 ");
+}
+function bucket(map,key,value){
+  if(!map.has(key)) map.set(key,[]);
+  map.get(key).push(value);
+}
+function mergeKey(item){
+  const {id,creationDate,revisionDate,notes,favorite,login,...rest}=item;
+  const {uris,...credentials}=login;
+  if(typeof login.password!=="string" || !login.password.length || item.deletedDate ||
+     item.organizationId || item.attachments?.length || login.fido2Credentials?.length ||
+     login.passkeys?.length || (notes!=null && typeof notes!=="string")) return null;
+  return stableStringify([rest,credentials]);
+}
+
+
+function timeRank(value){
+  const ms=typeof value==="string"?Date.parse(value):NaN;
+  if(!Number.isFinite(ms)) return -99999999999999999999999n;
+  const fraction=(value.match(/\.(\d+)/)?.[1]||"").padEnd(9,"0");
+  return BigInt(ms)*1000000n+BigInt(fraction.slice(3,9));
+}
+function newest(indices){
+  const rank=i=>{
+    const r=workingData.items[i], created=timeRank(r.creationDate);
+    const modified=timeRank(r.revisionDate);
+    return [modified===timeRank(null)?created:modified,created];
+  };
+  return indices.reduce((a,b)=>{
+    const x=rank(a),y=rank(b);
+    return y[0]>x[0] || (y[0]===x[0] && y[1]>x[1]) ? b : a;
+  });
+}
+function scanGroups(){
+  const copies=new Map(), skip=new Set(), exact=new Map();
+  workingData.items.forEach((item,i)=>{
+    if(!item?.login || (item.type!=null&&item.type!==1))return;
+    const {id,creationDate,revisionDate,...content}=item;
+    bucket(copies,stableStringify(content),i);
+  });
+  for(const indices of copies.values()){
+    if(indices.length<2)continue;
+    const keep=newest(indices);
+    exact.set(keep,indices);
+    for(const i of indices)if(i!==keep)skip.add(i);
+  }
+  const groups=scanRemaining(skip);
+  for(const g of groups){
+    if(!g.safe)continue;
+    g.representatives=g.indices;
+    g.indices=g.indices.flatMap(i=>{
+      const all=exact.get(i);
+      exact.delete(i);
+      return all||[i];
+    }).sort((a,b)=>a-b);
+  }
+  for(const [keep,indices] of exact){
+    groups.push({indices,latest:keep,safe:true,reasons:[],username:workingData.items[keep].login.username});
+  }
+  return groups.sort((a,b)=>Number(b.safe)-Number(a.safe)||a.indices[0]-b.indices[0]);
+}
+function scanRemaining(skip){
+  const items=workingData?.items||[], pages=new Map(), incomplete=new Map(), groups=[];
+  items.forEach((item,index)=>{
+    if(skip.has(index)||!item?.login || (item.type!=null && item.type!==1)) return;
+    const user=item.login.username;
+    
+    const address=addressKey(item);
+    if(!address || typeof user!=="string" || !user.trim()){
+      if(item.name?.trim?.()) bucket(incomplete,stableStringify([item.name,user,item.login.uris??[]]),index);
+      return;
+    }
+    if(address) bucket(pages,JSON.stringify([user,address]),index);
+  });
+  function add(indices,reasons){
+    groups.push({indices,username:items[indices[0]].login.username,safe:!reasons.length,reasons});
+  }
+
+  for(const indices of incomplete.values()){
+    if(indices.length<2) continue;
+    const row=items[indices[0]], reasons=[];
+    if(!row.login.username?.trim?.()) reasons.push(L("缺少用户名","Missing username"));
+    if(!row.login.uris?.length) reasons.push(L("缺少网址","Missing URL"));
+    else if(!addressKey(row)) reasons.push(L("特殊网址或匹配方式","Special URL or match mode"));
+    reasons.push(L("名称和现有账号、网址信息相同，仅供核对","Name and available account and URL details match. Review manually"));
+    add(indices,reasons);
+  }
+  for(const indices of pages.values()){
+    if(indices.length<2) continue;
+    const start=groups.length, variants=new Map(), review=[];
+    for(const i of indices){
+      const key=mergeKey(items[i]);
+      if(key===null) review.push(i);
+      else bucket(variants,key,i);
+    }
+    for(const same of variants.values()){
+      if(same.length<2){ review.push(...same); continue; }
+      const records=same.map(i=>items[i]);
+      if(mergeNotes(records,records[0]).length>10000) add(same,[L("合并后备注过长","Merged notes would be too long")]);
+      else add(same,[]);
+    }
+    if(review.length || variants.size>1){
+      const rows=indices.map(i=>items[i]), reasons=[];
+      if(new Set(rows.map(r=>r.login.password)).size>1) reasons.push(L("密码不同","Different passwords"));
+      if(new Set(rows.map(r=>r.login.totp)).size>1) reasons.push(L("验证码配置不同","Different authenticator settings"));
+      if(new Set(rows.map(r=>r.name)).size>1) reasons.push(L("条目名称不同","Different names"));
+      
+      if(rows.some(r=>r.login.fido2Credentials?.length||r.login.passkeys?.length)) reasons.push(L("含通行密钥","Contains passkeys"));
+      if(rows.some(r=>!r.login.password)) reasons.push(L("有空密码","Empty password"));
+      if(new Set(rows.map(r=>r.folderId)).size>1) reasons.push(L("所属文件夹不同","Different folders"));
+      if(!reasons.length) reasons.push(L("文件夹、历史密码或其他字段不同","Folder, password history or another field differs"));
+      for(let n=start;n<groups.length;n++){
+        groups[n].notice=L(" 同一网址另有独立记录（"," Other entries at this address (")+reasons.join(L("、",", "))+L("），不会跨组合并。","), Groups stay separate.");
+      }
+      if(groups.length>start) reasons.push(L("含上方候选项，建议先合并安全组","Includes candidates above. Merge safe groups first")); add(indices,reasons);
+    }
+  }
+  return groups.sort((a,b)=>Number(b.safe)-Number(a.safe)||a.indices[0]-b.indices[0]);
+}
+function completeness(item){
+  let score=0;
+  if(item.name) score+=2;
+  if(item.notes) score+=2;
+  if(item.login?.username) score+=2;
+  if(item.login?.password) score+=2;
+  if(item.login?.totp) score+=1;
+  score+=(item.login?.uris?.length||0);
+  score+=(item.fields?.length||0);
+  score+=(item.attachments?.length||0);
+  if(item.favorite) score+=1;
+  return score;
+}
+function defaultKeepIndex(group){
+  if(group.latest!=null)return group.latest;
+  let best=group.indices[0], bestScore=-1;
+  for(const index of group.representatives||group.indices){
+    const score=completeness(workingData.items[index]);
+    if(score>bestScore){best=index;bestScore=score;}
+  }
+  return best;
+}
+function stableStringify(value){
+  if(Array.isArray(value)) return "["+value.map(stableStringify).join(",")+"]";
+  if(value && typeof value==="object"){
+    return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+stableStringify(value[k])).join(",")+"}";
+  }
+  return JSON.stringify(value);
+}
+
+function mergeNotes(records,primary){
+  return [...new Set([primary,...records].map(r=>r.notes).filter(Boolean))].join(L("\n\n—— 合并保留的其他备注 ——\n","\n\n—— Additional notes ——\n"));
+}
+function mergeRecordGroup(group,keepIndex){
+  if(group.latest!=null)return clone(workingData.items[group.latest]);
+  const records=group.indices.map(i=>workingData.items[i]);
+  if(!group.indices.includes(keepIndex)) throw Error(L("保留项不在当前组内","Selected item is outside this group"));
+  const primary=workingData.items[keepIndex];
+  const merged=clone(primary);
+  const notes=mergeNotes(records,primary);
+  if(notes) merged.notes=notes;
+  if(records.some(x=>x.favorite)) merged.favorite=true;
+  for(const key of ["creationDate","revisionDate"]){
+    const dates=records.map(x=>x[key]).filter(Boolean).sort();
+    if(dates.length) merged[key]=key==="creationDate"?dates[0]:dates.at(-1);
+  }
+  return merged;
+}
+function applyMerge(group, keepIndex){
+  if(!group.safe) return false;
+  pushUndo();
+  const merged=mergeRecordGroup(group,keepIndex);
+  const memberSet=new Set(group.indices);
+  const first=Math.min(...group.indices);
+  const next=[];
+  for(let i=0;i<workingData.items.length;i++){
+    if(i===first) next.push(merged);
+    if(!memberSet.has(i)) next.push(workingData.items[i]);
+  }
+  workingData.items=next;
+  renderWorkspace();
+  return true;
+}
+function mergeAllSafe(){
+  const groups=scanGroups().filter(g=>g.safe);
+  if(!groups.length){toast(L("没有可安全自动合并的组","No safe groups to merge"));return;}
+  const ok=confirm(`${L("将合并 ","Merge ")}${groups.length}${L(" 组重复登录项。内容完全相同的组只保留最新原记录，其他安全组汇总备注和收藏状态，其他独立记录保留。建议先确认已有备份。继续吗？"," duplicate groups? Identical copies keep the latest item. Other safe groups combine notes and favorites. Back up first.")}`);
+  if(!ok) return;
+  pushUndo();
+  const plans=groups.map((g,index)=>({
+    indices:g.indices,
+    first:Math.min(...g.indices),
+    
+    merged:mergeRecordGroup(g,Number(document.querySelector('input[name="keep-'+index+'"]:checked')?.value ?? defaultKeepIndex(g)))
+  }));
+  const remove=new Set();
+  const atFirst=new Map();
+  for(const plan of plans){
+    for(const i of plan.indices) if(i!==plan.first) remove.add(i);
+    atFirst.set(plan.first,plan.merged);
+  }
+  const next=[];
+  for(let i=0;i<workingData.items.length;i++){
+    if(atFirst.has(i)) next.push(atFirst.get(i));
+    else if(!remove.has(i)) next.push(workingData.items[i]);
+  }
+  workingData.items=next;
+  renderWorkspace();
+  toast(`${L("已合并 ","Merged ")}${groups.length}${L(" 组。建议检查结果后再导出。"," groups. Review before exporting.")}`);
+}
+function recordSummary(item){
+  const login=item.login||{};
+  const flags=[];
+  if(login.totp) flags.push(L("含验证器密钥","Authenticator present"));
+  if(item.fields?.length) flags.push(`${item.fields.length}${L(" 个自定义字段"," custom fields")}`);
+  if(item.attachments?.length) flags.push(`${item.attachments.length}${L(" 个附件条目"," attachments")}`);
+  return {
+    name:item.name||L("（未命名登录项）"," (Unnamed login)"),
+    username:login.username||L("（无用户名）"," (No username)"),
+    hosts:displayAddresses(item)||L("未填写网址","No URL"),
+    flags:flags.join(" · ")
+  };
+}
+function decodeBase64Url(value){
+  let text=String(value||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(text.length%4) text+="=";
+  const binary=atob(text);
+  const out=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) out[i]=binary.charCodeAt(i);
+  return out;
+}
+function readVarint(bytes,state){
+  let value=0n, shift=0n;
+  while(state.pos<bytes.length){
+    const byte=bytes[state.pos++];
+    value |= BigInt(byte & 127) << shift;
+    if((byte & 128)===0) return Number(value);
+    shift+=7n;
+    if(shift>63n) throw new Error(L("验证码数据中的 Protobuf varint 格式异常。","Invalid Protobuf varint format in authenticator data."));
+  }
+  throw new Error(L("验证码数据不完整。","Incomplete authenticator data."));
+}
+function parseProtoFields(bytes,callback){
+  const state={pos:0};
+  while(state.pos<bytes.length){
+    const key=readVarint(bytes,state);
+    const field=key>>>3, wire=key&7;
+    if(!field) throw new Error(L("验证码数据字段格式异常。","Malformed authenticator field."));
+    if(wire===0) callback(field,wire,readVarint(bytes,state));
+    else if(wire===2){
+      const length=readVarint(bytes,state);
+      if(length<0 || state.pos+length>bytes.length) throw new Error(L("验证码数据长度异常。","Invalid authenticator data length."));
+      const value=bytes.slice(state.pos,state.pos+length);
+      state.pos+=length;
+      callback(field,wire,value);
+    }else if(wire===1){
+      state.pos+=8;
+      if(state.pos>bytes.length) throw new Error(L("验证码数据不完整。","Incomplete authenticator data."));
+    }else if(wire===5){
+      state.pos+=4;
+      if(state.pos>bytes.length) throw new Error(L("验证码数据不完整。","Incomplete authenticator data."));
+    }else throw new Error(L("遇到不支持的验证码数据格式。","Unsupported authenticator format."));
+  }
+}
+function base32Encode(bytes){
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits=0,value=0,output="";
+  for(const byte of bytes){
+    value=(value<<8)|byte; bits+=8;
+    while(bits>=5){output+=alphabet[(value >>> (bits-5))&31];bits-=5;}
+  }
+  if(bits>0) output+=alphabet[(value << (5-bits))&31];
+  return output;
+}
+function parseMigrationOtp(bytes){
+  let secretBytes=null,name="",issuer="",algorithm=1,digits=1,type=2,counter=0;
+  parseProtoFields(bytes,(field,wire,value)=>{
+    if(field===1 && wire===2) secretBytes=value;
+    else if(field===2 && wire===2) name=new TextDecoder().decode(value);
+    else if(field===3 && wire===2) issuer=new TextDecoder().decode(value);
+    else if(field===4 && wire===0) algorithm=value;
+    else if(field===5 && wire===0) digits=value;
+    else if(field===6 && wire===0) type=value;
+    else if(field===7 && wire===0) counter=value;
+  });
+  if(!secretBytes || !secretBytes.length) return null;
+  let account=name.trim();
+  if(issuer && account.toLowerCase().startsWith(issuer.toLowerCase()+":")) account=account.slice(issuer.length+1).trim();
+  else if(!issuer && account.includes(":")){
+    const split=account.indexOf(":"); issuer=account.slice(0,split).trim(); account=account.slice(split+1).trim();
+  }
+  const algorithmName=({1:"SHA1",2:"SHA256",3:"SHA512",4:"MD5"})[algorithm]||"SHA1";
+  const digitCount=digits===2?8:6;
+  const otpType=type===1?"hotp":"totp";
+  const secret=base32Encode(secretBytes);
+  const label=(issuer?issuer+":":"")+account;
+  const params=new URLSearchParams({secret,algorithm:algorithmName,digits:String(digitCount)});
+  if(issuer) params.set("issuer",issuer);
+  if(otpType==="hotp") params.set("counter",String(counter));
+  const totpValue=(algorithmName==="SHA1" && digitCount===6 && otpType==="totp")
+    ? secret : `otpauth://${otpType}/${encodeURIComponent(label)}?${params.toString()}`;
+  return {issuer,account,name,secret,algorithm:algorithmName,digits:digitCount,type:otpType,counter,totpValue,source:L("Google Authenticator 转移数据","Google Authenticator transfer")};
+}
+function parseMigrationUri(raw){
+  const url=new URL(raw.trim());
+  if(url.protocol!=="otpauth-migration:") return [];
+  const out=[];
+  for(const value of url.searchParams.getAll("data")){
+    parseProtoFields(decodeBase64Url(value),(field,wire,bytes)=>{
+      if(field===1 && wire===2){
+        const entry=parseMigrationOtp(bytes);
+        if(entry) out.push(entry);
+      }
+    });
+  }
+  return out;
+}
+function parseOtpAuthUri(raw){
+  const url=new URL(raw.trim());
+  if(url.protocol!=="otpauth:") return null;
+  const type=url.hostname.toLowerCase();
+  const label=decodeURIComponent(url.pathname.replace(/^\/+/,""));
+  const query=url.searchParams;
+  let issuer=query.get("issuer")||"",account=label;
+  if(label.includes(":")){
+    const split=label.indexOf(":");
+    const labelIssuer=label.slice(0,split).trim();
+    if(!issuer) issuer=labelIssuer;
+    account=label.slice(split+1).trim();
+  }
+  const secret=(query.get("secret")||"").replace(/\s+/g,"").toUpperCase();
+  if(!secret) return null;
+  const algorithm=(query.get("algorithm")||"SHA1").toUpperCase();
+  const digits=Number(query.get("digits")||6);
+  const counter=Number(query.get("counter")||0);
+  const params=new URLSearchParams({secret,algorithm,digits:String(digits)});
+  if(issuer) params.set("issuer",issuer);
+  if(type==="hotp") params.set("counter",String(counter));
+  const totpValue=(type==="totp" && algorithm==="SHA1" && digits===6)
+    ? secret : `otpauth://${type}/${encodeURIComponent((issuer?issuer+":":"")+account)}?${params.toString()}`;
+  return {issuer,account,name:label,secret,algorithm,digits,type:type==="hotp"?"hotp":"totp",counter,totpValue,source:"otpauth URI"};
+}
+function parseCsvRows(text){
+  const lines=String(text).split(/\r?\n/).filter(line=>line.trim());
+  if(lines.length<2) return [];
+  const splitLine=(line)=>{
+    const cells=[];let cell="",quoted=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"' && line[i+1]==='"' && quoted){cell+='"';i++;}
+      else if(ch==='"') quoted=!quoted;
+      else if(ch==="," && !quoted){cells.push(cell);cell="";}
+      else cell+=ch;
+    }
+    cells.push(cell);return cells;
+  };
+  const headers=splitLine(lines[0]).map(x=>x.trim().toLowerCase());
+  const secretIndex=headers.findIndex(x=>["secret","secret key","key","密钥","验证码密钥"].includes(x));
+  if(secretIndex<0) return [];
+  const getIndex=names=>headers.findIndex(x=>names.includes(x));
+  const issuerIndex=getIndex(["issuer","service","服务","发行方"]);
+  const accountIndex=getIndex(["name","account","username","account name","账号","账户"]);
+  const algorithmIndex=getIndex(["algorithm","算法"]);
+  const digitsIndex=getIndex(["digits","digits count","位数"]);
+  const out=[];
+  for(const line of lines.slice(1)){
+    const cells=splitLine(line),secret=(cells[secretIndex]||"").trim().replace(/\s+/g,"").toUpperCase();
+    if(!secret) continue;
+    const issuer=issuerIndex>=0?(cells[issuerIndex]||"").trim():"";
+    const account=accountIndex>=0?(cells[accountIndex]||"").trim():"";
+    const algorithm=algorithmIndex>=0?(cells[algorithmIndex]||"SHA1").trim().toUpperCase():"SHA1";
+    const digits=digitsIndex>=0?Number(cells[digitsIndex]||6):6;
+    const params=new URLSearchParams({secret,algorithm,digits:String(digits)});
+    if(issuer) params.set("issuer",issuer);
+    out.push({issuer,account,name:account,secret,algorithm,digits,type:"totp",counter:0,
+      totpValue:(algorithm==="SHA1"&&digits===6)?secret:`otpauth://totp/${encodeURIComponent((issuer?issuer+":":"")+account)}?${params.toString()}`,
+      source:L("CSV 文件","CSV file")});
+  }
+  return out;
+}
+function parseOtpJson(text){
+  const parsed=JSON.parse(text);
+  const rows=Array.isArray(parsed)?parsed:(parsed.accounts||parsed.entries||parsed.items||[]);
+  if(!Array.isArray(rows)) return [];
+  return rows.map(row=>{
+    const secret=String(row.secret||row.key||row.secretKey||"").replace(/\s+/g,"").toUpperCase();
+    if(!secret) return null;
+    const issuer=String(row.issuer||row.service||"");
+    const account=String(row.name||row.account||row.username||"");
+    const algorithm=String(row.algorithm||"SHA1").toUpperCase();
+    const digits=Number(row.digits||6);
+    const params=new URLSearchParams({secret,algorithm,digits:String(digits)});
+    if(issuer) params.set("issuer",issuer);
+    return {issuer,account,name:account,secret,algorithm,digits,type:"totp",counter:0,
+      totpValue:(algorithm==="SHA1"&&digits===6)?secret:`otpauth://totp/${encodeURIComponent((issuer?issuer+":":"")+account)}?${params.toString()}`,
+      source:L("JSON 文件","JSON file")};
+  }).filter(Boolean);
+}
+function parseOtpText(text){
+  const input=String(text||"").trim();
+  if(!input) throw new Error(L("请先粘贴验证码数据，或上传导出文件。","Paste authenticator data or choose a file first."));
+  const results=[];
+  const migrationMatches=input.match(/otpauth-migration:\/\/offline\?[^\s"'<>]+/gi)||[];
+  for(let raw of migrationMatches){raw=raw.replace(/[),;]+$/,"");results.push(...parseMigrationUri(raw));}
+  const uriMatches=input.match(/otpauth:\/\/(?:totp|hotp)\/[^\s"'<>]+/gi)||[];
+  for(let raw of uriMatches){raw=raw.replace(/[),;]+$/,"");const entry=parseOtpAuthUri(raw);if(entry)results.push(entry);}
+  if(!results.length && /^\s*[\[{]/.test(input)){
+    try{results.push(...parseOtpJson(input));}catch(error){throw new Error(L("JSON 文件无法识别：","Unrecognized JSON file: ")+error.message);}
+  }
+  if(!results.length && input.includes(",")) results.push(...parseCsvRows(input));
+  if(!results.length) throw new Error(L("没有识别到验证码。请粘贴 otpauth-migration:// 或 otpauth:// 内容，或上传带有 secret/issuer/name 列的 CSV。","No codes found. Paste otpauth-migration:// or otpauth:// data or choose a CSV with secret, issuer and name columns."));
+  const seen=new Set();
+  return results.filter(entry=>{
+    const key=[entry.issuer,entry.account,entry.secret,entry.type].join("|").toLowerCase();
+    if(seen.has(key)) return false;seen.add(key);return true;
+  });
+}
+function extractTotpSecret(value){
+  const raw=String(value||"").trim();
+  if(!raw) return "";
+  if(raw.toLowerCase().startsWith("otpauth://")){
+    try{return (new URL(raw).searchParams.get("secret")||"").replace(/\s+/g,"").toUpperCase();}catch(_){return raw.toUpperCase();}
+  }
+  return raw.replace(/\s+/g,"").toUpperCase();
+}
+function suggestOtpTarget(entry){
+  const issuer=normalizeName(entry.issuer),account=normalizeUsername(entry.account);
+  const issuerSlug=issuer.replace(/[^a-z0-9]/g,""),scored=[];
+  (workingData.items||[]).forEach((item,index)=>{
+    if(!item || !item.login) return;
+    let score=0;
+    const username=normalizeUsername(item.login.username),itemName=normalizeName(item.name);
+    if(account && username && account===username) score+=100;
+    else if(account && itemName===account) score+=85;
+    else if(account && username && (account.includes(username)||username.includes(account)) && Math.min(account.length,username.length)>=5) score+=45;
+    if(issuer && itemName===issuer) score+=35;
+    else if(issuer && itemName.includes(issuer)) score+=20;
+    const hosts=[...getHosts(item)];
+    if(issuerSlug && hosts.some(host=>host.split(".").some(part=>part.replace(/[^a-z0-9]/g,"")===issuerSlug))) score+=35;
+    if(account && itemName.includes(account) && account.length>=5) score+=25;
+    if(score>0) scored.push({index,score});
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  if(!scored.length || scored[0].score<135) return null;
+  if(scored[1] && scored[1].score===scored[0].score) return null;
+  if(workingData.items[scored[0].index].login?.totp) return null;
+  return scored[0].index;
+}
+function otpMessage(text,isError=false){
+  const el=$("otpMessage");
+  el.textContent=text;
+  el.classList.remove("hidden","info","warn");
+  el.classList.add("notice",isError?"warn":"info");
+}
+function renderOtpPreview(){
+  const preview=$("otpPreview");
+  if(!otpEntries.length){preview.classList.add("hidden");return;}
+  preview.classList.remove("hidden");
+  $("otpCountBadge").textContent=`${otpEntries.length}${L(" 条验证码"," codes")}`;
+  const list=$("otpList");list.innerHTML="";
+  otpEntries.forEach((entry,index)=>{
+    const row=document.createElement("div");row.className="otp-row";
+    const title=entry.issuer?`${entry.issuer} · ${entry.account||L("未命名账号","Unnamed account")}`:(entry.account||L("未命名验证码","Unnamed code"));
+    const meta=`${entry.type.toUpperCase()} · ${entry.algorithm} · ${entry.digits}${L(" 位 · "," digits · ")}${entry.source}`;
+    entry.suggestionIndex=suggestOtpTarget(entry);
+    const suggested=entry.suggestionIndex!==null && entry.suggestionIndex!==undefined;
+    const options=[
+      `<option value="standalone" ${!suggested&&!entry.applied?"selected":""}${L(">作为独立验证码记录保存</option>",">Save as a standalone code</option>")}`,
+      `<option value="skip" ${entry.applied?"selected":""}${L(">跳过此条</option>",">Skip this code</option>")}`
+    ];
+    (workingData.items||[]).forEach((item,itemIndex)=>{
+      if(!item || !item.login) return;
+      const current=extractTotpSecret(item.login.totp),incoming=extractTotpSecret(entry.totpValue);
+      const same=current && current===incoming,disabled=!!item.login.totp && !same;
+      const label=`${item.name||L("未命名","Untitled")} · ${item.login.username||L("无用户名","No username")} · ${displayAddresses(item)||L("无网址","No URL")}${same?L("（已有相同验证码）"," (same code present)"):disabled?L("（已有不同验证码）"," (different code present)"):""}`;
+      options.push(`<option value="${itemIndex}" ${suggested&&entry.suggestionIndex===itemIndex&&!entry.applied?"selected":""} ${disabled||same?"disabled":""}>${esc(label)}</option>`);
+    });
+    row.innerHTML=`<div>
+      <div class="otp-row-title">${esc(title)}</div>
+      <div class="otp-row-meta">${esc(meta)}${L("</div>\n      <div class=\"otp-row-meta\">验证码密钥已隐藏（","</div>\n      <div class=\"otp-row-meta\">Secret hidden (")}${entry.secret.length}${L(" 个字符）</div>\n      "," characters)</div>\n      ")}${suggested&&!entry.applied?L("<div class=\"otp-status\">根据账号信息找到一个可能的匹配项，请确认后导入。</div>","<div class=\"otp-status\">Possible match. Verify before importing.</div>"):""}
+      ${entry.applied?L("<div class=\"otp-status\">已处理</div>","<div class=\"otp-status\">Processed</div>"):""}
+      </div><div><select data-otp-choice="${index}${L("\" aria-label=\"选择验证码保存方式\" ","\" aria-label=\"Choose how to save this code\" ")}${entry.applied?"disabled":""}>${options.join("")}</select></div>`;
+    list.appendChild(row);
+  });
+  $("otpApplyBtn").disabled=otpEntries.every(entry=>entry.applied);
+}
+function makeStandaloneOtpItem(entry){
+  const label=[entry.issuer,entry.account].filter(Boolean).join(" · ")||L("未命名验证码","Unnamed code");
+  const now=new Date().toISOString();
+  return {
+    id:(crypto.randomUUID?crypto.randomUUID():("otp-"+Date.now()+"-"+Math.random().toString(16).slice(2))),
+    organizationId:null,folderId:null,type:1,name:`${L("验证码 · ","Authenticator · ")}${label}`,
+    notes:L("从 Google Authenticator 导入。当前尚未绑定到具体网站；可在 Bitwarden 中补充网址或稍后与登录项合并。","Imported from Google Authenticator . This code is unlinked. Add a URL in Bitwarden or link it to a login."),
+    favorite:false,reprompt:0,
+    login:{username:entry.account||"",password:"",totp:entry.totpValue,uris:[],fido2Credentials:[]},
+    fields:[],passwordHistory:[],collectionIds:[],creationDate:now,revisionDate:now
+  };
+}
+function applyOtpImport(){
+  if(!workingData || !otpEntries.length) return;
+  const selects=[...document.querySelectorAll("[data-otp-choice]")];
+  const choices=new Map(selects.map(select=>[Number(select.dataset.otpChoice),select.value]));
+  const pending=otpEntries.map((entry,index)=>({entry,index,choice:choices.get(index)||"standalone"})).filter(x=>!x.entry.applied);
+  if(!pending.length){toast(L("没有待处理的验证码","No pending codes"));return;}
+  const attachable=pending.filter(x=>x.choice!=="skip"&&x.choice!=="standalone").length;
+  const standalone=pending.filter(x=>x.choice==="standalone").length;
+  if(!confirm(`${L("准备处理 ","Process ")}${pending.length}${L(" 条验证码：绑定到现有登录项 "," codes. Link ")}${attachable}${L(" 条，作为独立验证码记录 "," to logins, save separately ")}${standalone}${L(" 条，跳过 "," and skip ")}${pending.length-attachable-standalone}${L(" 条。继续吗？",". Continue?")}`)) return;
+  pushUndo();
+  let attached=0,created=0,skipped=0,conflictFallback=0;
+  for(const {entry,choice} of pending){
+    if(choice==="skip"){entry.applied=true;skipped++;continue;}
+    if(choice==="standalone"){workingData.items.push(makeStandaloneOtpItem(entry));entry.applied=true;created++;continue;}
+    const target=workingData.items[Number(choice)];
+    if(!target || !target.login){workingData.items.push(makeStandaloneOtpItem(entry));entry.applied=true;created++;continue;}
+    const existing=extractTotpSecret(target.login.totp),incoming=extractTotpSecret(entry.totpValue);
+    if(existing && existing===incoming){entry.applied=true;skipped++;continue;}
+    if(target.login.totp && (!existing || existing!==incoming)){
+      workingData.items.push(makeStandaloneOtpItem(entry));entry.applied=true;created++;conflictFallback++;continue;
+    }
+    target.login.totp=entry.totpValue;entry.applied=true;attached++;
+  }
+  renderWorkspace();
+  otpMessage(`${L("处理完成：绑定到现有登录项 ","Linked ")}${attached}${L(" 条，新增独立验证码记录 ",". Saved separately ")}${created}${L(" 条，跳过 "," and skip ")}${skipped}${L(" 条。",".")}${conflictFallback?`${L("其中 ","Of these, ")}${conflictFallback}${L(" 条因目标已有不同验证码，已安全保留为独立记录。"," were saved separately to avoid overwriting an existing code.")}`:""}${L(" 请检查后再导出。"," Review before exporting.")}`);
+}
+async function readOtpFile(file){
+  if(file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
+    if(!("BarcodeDetector" in window) || !window.createImageBitmap){
+      throw new Error(L("当前浏览器不支持本地二维码识别。请用可信的本地二维码扫描工具读取二维码内容，再把 otpauth-migration:// 链接粘贴到上方文本框。","This browser cannot scan QR images locally. Decode offline and paste the otpauth-migration:// link above."));
+    }
+    const detector=new BarcodeDetector({formats:["qr_code"]});
+    const bitmap=await createImageBitmap(file);
+    try{
+      const codes=await detector.detect(bitmap);
+      if(!codes.length) throw new Error(`${L("没有在图片“","No QR code in “")}${file.name}${L("”中识别到二维码。","”.")}`);
+      return codes.map(code=>code.rawValue).join("\n");
+    }finally{bitmap.close?.();}
+  }
+  return await file.text();
+}
+
+
+const reviewed=new WeakSet();
+const conceal=new Set();
+function hideSecrets(){for(const hide of [...conceal]) hide()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden) hideSecrets()});
+window.addEventListener("pagehide",hideSecrets);
+$("reviewJump").onclick=()=>{
+  const btn=document.querySelector("[data-review]:not(.done)")||document.querySelector("[data-review]");
+  if(!btn){toast(L("没有需要人工检查的记录","No pending reviews"));return}
+  const card=btn.closest("article");
+  if(!card.classList.contains("reviewing")) btn.click();
+  card.scrollIntoView({block:"start"});btn.focus({preventScroll:true});
+};
+function wireCard(card,group){
+  const live=workingData.items;
+  for(const btn of card.querySelectorAll("[data-show]")){
+    const item=live[Number(btn.dataset.show)];
+    const view=btn.previousElementSibling;
+    let timer;
+    const hide=()=>{
+      clearTimeout(timer);conceal.delete(hide);
+      view.textContent="••••••••";btn.textContent=L("显示密码","Show password");btn.setAttribute("aria-pressed","false");
+    };
+    btn.onclick=()=>{
+      if(conceal.has(hide)){hide();return}
+      view.textContent=item.login.password;
+      btn.textContent=L("隐藏密码","Hide password");btn.setAttribute("aria-pressed","true");
+      conceal.add(hide);timer=setTimeout(hide,30000);
+    };
+  }
+  if(group.safe) return;
+  const top=card.querySelector("[data-review]"),bottom=card.querySelector("[data-open]");
+  const controls=card.querySelector(".reviewActions:not(.comparison)"),remove=card.querySelector(".danger");
+  const checks=[...card.querySelectorAll(".discard input")];
+  const selected=()=>checks.filter(c=>c.checked).map(c=>Number(c.value));
+  function update(){
+    const n=selected().length;
+    remove.disabled=n===0||n>=checks.length;
+    remove.textContent=n===checks.length?L("至少保留一条","Keep at least one"):L("移除勾选的 ","Remove selected ")+n+L(" 条"," items");
+  }
+  function toggle(open){
+    const done=group.indices.every(i=>reviewed.has(live[i]));
+    card.classList.toggle("reviewing",open);
+    top.classList.toggle("done",done);
+    top.textContent=open?L("收起检查 ↑","Close review ↑"):done?L("已核对 · 再次查看","Reviewed · View again"):L("人工检查 ↓","Review ↓");
+    bottom.textContent=open?L("取消检查","Cancel"):done?L("重新检查","Review again"):L("开始检查","Start review");
+    top.setAttribute("aria-expanded",String(open));
+    for(const el of card.querySelectorAll(".discard,.detail,.reviewActions:not(.comparison)")) el.hidden=!open;
+    for(const c of checks)c.checked=false;
+    if(!open) for(const btn of card.querySelectorAll('[aria-pressed="true"]'))btn.click();
+    update();
+    $("conflictCount").textContent=document.querySelectorAll("[data-review]:not(.done)").length;
+  }
+  top.onclick=bottom.onclick=()=>toggle(controls.hidden);
+  for(const c of checks)c.onchange=update;
+  card.querySelector("[data-keep]").onclick=()=>{
+    group.indices.forEach(i=>reviewed.add(live[i]));
+    toggle(false);toast(L("已核对，全部保留。可随时重新检查。","All items kept. You can review again."));
+  };
+  remove.onclick=()=>{
+    const ids=selected();
+    if(!ids.length||ids.length>=checks.length||live!==workingData.items)return;
+    if(ids.some(i=>live[i].login.fido2Credentials?.length||live[i].login.passkeys?.length||live[i].login.totp) && !confirm(L("勾选项含通行密钥或验证码。请先确认保留项具有所需的登录凭据。继续检查移除清单？","Selected items contain passkeys or codes. Check the remaining credentials first. Continue?"))) return;
+    const labels=ids.map(i=>L("第 ","Item ")+(group.indices.indexOf(i)+1)+L(" 条 · "," · ")+live[i].name).join("\n");
+    hideSecrets();
+    if(!confirm(L("将从整理后的文件中移除以下整条记录，包括密码、验证码、备注和其他字段。这些内容不会转入保留项。\n","Remove these entire entries, including passwords, codes, notes and other fields? Their contents will not be transferred.\n")+labels+L("\n本组保留 ","\nRemaining items: ")+(checks.length-ids.length)+L(" 条。确认移除？",". Confirm removal?")))return;
+    pushUndo();
+    const drop=new Set(ids);
+    workingData.items=live.filter((_,i)=>!drop.has(i));
+    renderWorkspace();toast(L("已移除 ","Removed ")+ids.length+L(" 条，可撤销上一步"," items. Undo is available."));
+  };
+  toggle(false);
+}
+function otpStandalone(item){
+  const l=item?.login;
+  return l && !item.deletedDate && !item.organizationId && !l.password && !l.uris?.length &&
+    !l.fido2Credentials?.length && !l.passkeys?.length && typeof l.totp==="string" && !!extractTotpSecret(l.totp);
+}
+function otpVacant(item){
+  const l=item?.login;
+  return !!l && !item.deletedDate && !item.organizationId &&
+    (!!l.password||!!l.passkeys?.length||!!l.fido2Credentials?.length) &&
+    (l.totp==null || (typeof l.totp==="string"&&!l.totp.trim()));
+}
+function otpSources(items){
+  const byKey=new Map(),sources=[];
+  items.forEach((r,i)=>{
+    if(!otpStandalone(r)||r.attachments?.length)return;
+    const {id,creationDate,revisionDate,...content}=r;
+    bucket(byKey,stableStringify(content),i);
+  });
+  for(const ids of byKey.values()){
+    const i=newest(ids),r=items[i],secret=extractTotpSecret(r.login.totp);
+    const bound=items.findIndex(t=>t?.login&&!t.deletedDate&&!otpStandalone(t)&&extractTotpSecret(t.login.totp)===secret);
+    sources.push({i,ids,bound});
+  }
+  return sources;
+}
+function renderBindings(){
+  const items=workingData.items, sources=otpSources(items);
+  const source=$("sourceOtp"),target=$("loginTarget"),search=$("findLogin"),move=$("dropSource"),apply=$("bindNow");
+  $("bindPanel").classList.toggle("hidden",!sources.length);
+  $("undoBind").disabled=!undoStack.length;
+  source.replaceChildren();target.replaceChildren();search.value="";move.checked=false;apply.disabled=true;
+  if(!sources.length)return;
+  const available=sources.filter(s=>s.bound<0);
+  $("bindCount").textContent=L("独立验证码 ","Standalone codes ")+sources.length+L(" 组 · 待绑定 "," groups · Pending ")+available.length+L(" 组 · 已有相同密钥 "," groups · Already linked ")+(sources.length-available.length)+L(" 组"," groups");
+  const label=i=>{
+    const r=items[i];
+    return [r.name||L("未命名","Untitled"),r.login.username||L("无用户名","No username"),displayAddresses(r),"#"+(i+1)].filter(Boolean).join(" · ");
+  };
+  for(const {i,bound,ids} of [...available,...sources.filter(s=>s.bound>=0)]){
+    source.add(new Option(label(i)+(ids.length>1?L("（含重复副本）"," (includes duplicates)"):"")+(bound>=0?L("（已有相同密钥）"," (same secret present)"):""),String(i)));
+  }
+  function preview(){
+    const selected=target.selectedIndex>=0;
+    apply.disabled=!selected;
+    $("bindPreview").textContent=selected?L("将绑定到 ","Link to ")+label(Number(target.value))+" · "+(move.checked?L("同时移除独立记录","Remove source item"):L("保留独立记录和备注","Keep source and notes")):L("请核对后点选登录项，系统不会自动选择。","Select a login after checking its details. No target is selected automatically.");
+  }
+  function refresh(){
+    target.replaceChildren();move.checked=false;
+    const {i,bound,ids}=sources.find(s=>s.i===Number(source.value)),r=items[i];
+    move.disabled=ids.length>1||bound>=0;
+    search.disabled=bound>=0;
+    if(bound>=0){
+      preview();$("matchHint").textContent=L("已跳过，防止重复绑定。","Skipped to prevent duplicate linking.");
+      $("bindPreview").textContent=L("已有相同密钥：","Same secret found in ")+label(bound);return;
+    }
+    const tokens=normalizeName(r.name).split(/[^a-z0-9\u4e00-\u9fff]+/).filter(w=>w.length>=3&&!["www","com","net","org","otp","https","http","验证码"].includes(w));
+    const matches=[],query=normalizeName(search.value);
+    items.forEach((t,j)=>{
+      if(!otpVacant(t))return;
+      const text=label(j);
+      if(!normalizeName(text).includes(query))return;
+      const same=!!r.login.username&&r.login.username===t.login.username;
+      const parts=normalizeName([t.name,...getHosts(t)].join(" ")).split(/[^a-z0-9\u4e00-\u9fff]+/);
+      const site=tokens.some(w=>parts.includes(w))||!!r.name&&r.name===t.name;
+      matches.push({j,same,site,text,score:Number(same)+2*Number(site)});
+    });
+    matches.sort((a,b)=>b.score-a.score);
+    for(const m of matches)target.add(new Option((m.site?L("[名称相近] ","[Similar name] "):"")+(m.same?L("[同账号] ","[Same username] "):"")+m.text,String(m.j)));
+    target.selectedIndex=-1;
+    $("matchHint").textContent=L("可选择 ","Available logins: ")+matches.length+L(" 条，其中同账号 ",". Same username: ")+matches.filter(m=>m.same).length+L(" 条。名称相近仅供参考。",". Similar names are only a hint.")+(ids.length>1?L("当前来源有重复副本，建议先去重。","Merge source duplicates first."):"");
+    preview();
+  }
+  source.onchange=()=>{search.value="";refresh()};
+  search.oninput=refresh;target.onchange=preview;move.onchange=preview;
+  apply.onclick=()=>{
+    if(items!==workingData.items||target.selectedIndex<0)return;
+    const i=Number(source.value),j=Number(target.value),r=items[i],t=items[j];
+    if(!otpStandalone(r)||!otpVacant(t)||!otpSources(items).some(x=>x.i===i&&x.bound<0))return;
+    const discard=move.checked&&!move.disabled;
+    hideSecrets();
+    if(!confirm(L("独立验证码：","Standalone code: ")+label(i)+L("\n目标：","\nTarget: ")+label(j)+"\n"+(r.login.username!==t.login.username?L("注意：两个用户名不同。\n","Warning! Usernames differ.\n"):"")+(discard?L("同时移除来源整条记录，备注等字段不会转移。","Remove the entire source item. Notes and other fields will be lost."):L("保留独立记录。","Keep the standalone item."))+L("\n确认绑定？","\nConfirm link?")))return;
+    pushUndo();
+    t.login.totp=r.login.totp;
+    t.revisionDate=new Date().toISOString();
+    if(discard)workingData.items=items.filter((_,index)=>index!==i);
+    renderWorkspace();toast(L("已绑定验证码，可撤销上一步","Code linked. Undo is available."));
+  };
+  refresh();
+}
+$("undoBind").onclick=()=>$("undoBtn").click();
+
+function renderWorkspace(){
+  hideSecrets();
+  if(!workingData) return;
+  const groups=scanGroups();
+  const loginCount=(workingData.items||[]).filter(x=>x && x.login).length;
+  const safe=groups.filter(g=>g.safe).length;
+
+  const rows=workingData.items.filter(x=>x?.login);
+  const omitted=rows.filter(x=>!addressKey(x)||!x.login.username?.trim?.()).length;
+  const delta=groups.reduce((n,g)=>n+(g.safe?g.indices.length-1:0),0);
+  const byHost=new Map();
+  for(const row of rows){
+    const key=addressKey(row);
+    if(!key||!row.login.username?.trim?.())continue;
+    for(const host of getHosts(row)) bucket(byHost,JSON.stringify([row.login.username,host]),row);
+  }
+  const separate=[...byHost.values()].filter(a=>new Set(a.map(addressKey)).size>1);
+  const different=separate.filter(a=>new Set(a.map(i=>i.login.password)).size>1);
+  $("audit").textContent=L("共 ","Total items: ")+workingData.items.length+L(" 条，其中登录项 ",". Logins: ")+loginCount+L(" 条，其他 ",". Other items: ")+(workingData.items.length-loginCount)+L(" 条。合并全部安全组后预计剩 ",". Expected logins after safe merges: ")+(loginCount-delta)+L(" 条登录项。其中完全相同的有 ",". Identical groups: ")+groups.filter(g=>g.latest!=null).length+L(" 组。原列表有 ",". Incomplete or unusual logins: ")+omitted+L(" 条登录项缺少账号、网址或使用特殊网址，仅完全相同时自动去重。同账号、同主机但网址清单不同的有 "," (only identical copies merge). Same host and username with different URL lists: ")+separate.length+L(" 组，其中 "," groups, including  ")+different.length+L(" 组密码不同，均按网址清单分开处理。"," with different passwords. URL lists stay separate.");
+  $("totalCount").textContent=loginCount;
+  $("groupCount").textContent=groups.length;
+  $("safeCount").textContent=safe;
+  $("conflictCount").textContent=groups.length-safe;
+  $("undoBtn").disabled=undoStack.length===0;
+  $("autoBtn").disabled=safe===0;
+  renderOtpPreview();renderBindings();
+  $("groupList").innerHTML="";
+  if(groups.length===0){
+    $("groupList").innerHTML=L("<div class=\"empty\"><div class=\"check\">✓</div><strong>没有发现符合规则的重复候选</strong><div style=\"font-size:12px;margin-top:4px\">你仍然可以导出当前 JSON。不同网站使用相同密码的记录会被保留。</div></div>","<div class=\"empty\"><div class=\"check\">✓</div><strong>No duplicate candidates found</strong><div style=\"font-size:12px;margin-top:4px\">You can still export the current JSON. Entries on different sites stay separate.</div></div>");
+    return;
+  }
+  groups.forEach((group,index)=>{
+    const card=document.createElement("article");
+    card.className="group";
+    const status=group.latest!=null?L("<span class=\"badge safe\">完全相同 · 保留最新</span>","<span class=\"badge safe\">Identical · Keep latest</span>"):group.safe
+      ? L("<span class=\"badge safe\">可安全合并</span>","<span class=\"badge safe\">Safe to merge</span>")
+      : L("<button type=\"button\" class=\"badge conflict\" data-review>人工检查 ↓</button>","<button type=\"button\" class=\"badge conflict\" data-review>Review ↓</button>");
+
+    const members=group.indices.map(i=>workingData.items[i]);
+    const compare=(label,read)=>{
+      const values=members.map(read);
+      if(!values.some(Boolean))return label+L("均无"," absent");
+      return label+(new Set(values.map(stableStringify)).size===1?L("一致"," match"):L("不同"," differ"));
+    };
+    const summary=[compare(L("密码","Password"),r=>r.login.password),compare(L("验证码配置","Authenticator settings"),r=>r.login.totp),compare(L("通行密钥","Passkeys"),r=>r.login.fido2Credentials?.length||r.login.passkeys?.length?[r.login.fido2Credentials,r.login.passkeys]:null),compare(L("备注","Notes"),r=>r.notes)].join(" · ");
+    const best=defaultKeepIndex(group);
+    const rows=group.indices.map((itemIndex,pos)=>{
+      const item=workingData.items[itemIndex];
+      const s=recordSummary(item);
+      const selected=itemIndex===best?"checked":"";
+      return `${L("<div class=\"record\">\n        <div>\n          <div class=\"record-name\">第 ","<div class=\"record\">\n        <div>\n          <div class=\"record-name\">Item ")}${pos+1}${L(" 条 · "," · ")}${esc(s.name)}${L("</div>\n          <div class=\"record-sub\">修改时间：","</div>\n          <div class=\"record-sub\">Modified: ")}${esc(item.revisionDate||L("未知","Unknown"))}${L(" · 创建时间："," · Created: ")}${esc(item.creationDate||L("未知","Unknown"))}${L("</div>\n          <div class=\"record-sub\">用户名：","</div>\n          <div class=\"record-sub\">Username: ")}${esc(s.username)}${L("</div>\n          <div class=\"record-sub\">网址：","</div>\n          <div class=\"record-sub\">URL: ")}${esc(s.hosts)}${L("</div>\n          <div class=\"pwline\">密码 ","</div>\n          <div class=\"pwline\">Password ")}${item.login.password?'<code>••••••••</code><button type="button" aria-pressed="false" data-show="'+itemIndex+L("\">显示密码</button>","\">Show password</button>"):L("（空密码）"," (empty password)")}</div>
+          ${group.safe?"":'<div class="detail" hidden>'+esc([L("文件夹：","Folder: ")+(workingData.folders?.find(f=>f.id===item.folderId)?.name||item.folderId||L("无","None")),L("修改时间：","Modified: ")+(item.revisionDate||L("未知","Unknown")),L("历史密码：","Password history: ")+(item.passwordHistory?.length||0)+L(" 条"," items"),L("备注：","Notes: ")+(item.notes?L("有","Yes"):L("无","None")),L("通行密钥：","Passkeys: ")+((item.login.fido2Credentials?.length||item.login.passkeys?.length)?L("有","Yes"):L("无","None"))].join("\n"))+'</div>'}
+          ${s.flags?`<div class="record-flags">${esc(s.flags)}</div>`:""}
+        </div>
+        ${group.safe?"":'<label class="discard" hidden><input type="checkbox" value="'+itemIndex+L("\"> 移除此条</label>","\"> Remove item</label>")}
+        ${group.latest===itemIndex?L("<span class=\"badge safe\" style=\"align-self:center\">保留此条</span>","<span class=\"badge safe\" style=\"align-self:center\">Keep item</span>"):""}
+        <label ${group.safe&&group.latest==null&&group.representatives.includes(itemIndex)?"":"hidden"}${L(" style=\"font-size:11px;color:#667085;align-self:center\">保留此条\n          <input type=\"radio\" name=\"keep-"," style=\"font-size:11px;color:#667085;align-self:center\">Keep item\n          <input type=\"radio\" name=\"keep-")}${index}" value="${itemIndex}" ${selected}${L(" aria-label=\"保留"," aria-label=\"Keep ")}${esc(s.name)}">
+        </label>
+      </div>`;
+    }).join("");
+    const reason=group.latest!=null?L("除 ID 和时间外内容完全相同，保留标记的整条原记录。","Identical except for ID and dates. Keep the marked entry intact."):(group.safe
+      ? L("完整网址、账号、密码和关键字段一致。合并后保留选中条目，汇总备注和收藏。","URLs, account, password and key fields match. Keep the selected item and combine notes and favorites.")
+      : L("分开保留的原因：","Kept separate. ")+group.reasons.join(L("、",", "))+L("。","."))+(group.notice||"");
+    card.innerHTML=`
+      <div class="group-head">
+        <div><div class="group-title">${esc(group.username||members[0].name||L("无用户名","No username"))}</div><div class="group-meta">${group.indices.length}${L(" 条记录 · 候选组 "," records · Group ")}${index+1}</div></div>
+        ${status}
+      </div>
+      ${group.safe?"":'<div class="reviewActions comparison">'+esc(summary)+'</div>'}
+      <div class="records">${rows}</div>
+      ${group.safe?"":L("<div class=\"reviewActions\" hidden><button class=\"btn secondary\" type=\"button\" data-keep>全部保留，完成检查</button><button class=\"btn danger\" type=\"button\" disabled>移除勾选的 0 条</button><span>移除整条记录，至少保留一条。仅影响本次整理。</span></div>","<div class=\"reviewActions\" hidden><button class=\"btn secondary\" type=\"button\" data-keep>Keep all and finish</button><button class=\"btn danger\" type=\"button\" disabled>Remove selected 0 items</button><span>Entire items will be removed. Keep at least one.</span></div>")}
+      <div class="group-foot">
+        <p>${esc(reason)}</p>
+        <button class="btn ${group.safe?"primary":"secondary"}" type="button" ${group.safe?'data-merge="'+index+'"':"data-open"}>${group.safe?L("合并这一组","Merge group"):L("开始检查","Start review")}</button>
+      </div>`;
+    $("groupList").appendChild(card);wireCard(card,group);
+  });
+  $("conflictCount").textContent=document.querySelectorAll("[data-review]:not(.done)").length;
+  $("groupList").querySelectorAll("[data-merge]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const groupIndex=Number(btn.dataset.merge);
+      const fresh=scanGroups()[groupIndex];
+      if(!fresh || !fresh.safe) return;
+      const checked=document.querySelector(`input[name="keep-${groupIndex}"]:checked`);
+      const keep=checked?Number(checked.value):defaultKeepIndex(fresh);
+      if(applyMerge(fresh,keep)) toast(L("已合并这一组；可使用“撤销上一步”恢复。","Group merged. Undo is available."));
+    });
+  });
+}
+function loadFile(file){
+  clearError();
+  if(!file) return;
+  if(!file.name.toLowerCase().endsWith(".json") && file.type!=="application/json"){
+    showError(L("请选择 .json 文件。","Select a .json file."));
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(String(reader.result||""));
+      if(parsed && parsed.encrypted===true){
+        throw new Error(L("检测到加密导出 JSON。本工具不能解密加密导出文件，请从 Bitwarden 重新导出可供本地整理的 JSON；处理完成后务必保护好明文文件。","Encrypted JSON cannot be opened. Export unencrypted JSON from Bitwarden and keep it private."));
+      }
+      if(!parsed || !Array.isArray(parsed.items)){
+        throw new Error(L("文件结构不符合 Bitwarden JSON 导出格式：没有找到 items 数组。请确认选择的是完整保险库 JSON。","Invalid Bitwarden JSON export. Missing items array. Choose a complete vault JSON. "));
+      }
+      originalData=clone(parsed);
+      workingData=clone(parsed);
+      sourceName=file.name;
+      undoStack=[];
+      otpEntries=[];
+      $("otpText").value="";
+      $("otpPreview").classList.add("hidden");
+      $("otpMessage").classList.add("hidden");
+      $("fileName").textContent=L("已载入：","Loaded: ")+sourceName;
+      $("fileBar").classList.remove("hidden");
+      $("workspace").classList.remove("hidden");
+      renderWorkspace();
+      toast(`${L("已载入 ","Loaded ")}${parsed.items.length}${L(" 条记录"," records")}`);
+      $("workspace").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){
+      showError(error.message || L("无法读取该 JSON 文件。","Cannot read this JSON file."));
+    }
+  };
+  reader.onerror=()=>showError(L("读取文件失败，请重新选择。","Read failed. Select the file again."));
+  reader.readAsText(file,"utf-8");
+}
+function exportJson(){
+  if(!workingData) return;
+  const pending=otpEntries.filter(entry=>!entry.applied).length;
+  if(pending && !confirm(`${L("还有 ","There are ")}${pending}${L(" 条验证码尚未处理。导出文件不会包含这些待处理验证码。仍要继续导出吗？"," pending codes. They will be excluded. Export anyway?")}`)) return;
+  const json=JSON.stringify(workingData,null,2);
+  const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const date=new Date();
+  const stamp=[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("");
+  a.href=url;
+  a.download=`bitwarden-cleaned-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast(L("已生成整理后的 JSON。请妥善保管明文文件。","Exported cleaned JSON. Keep the plaintext file private."));
+}
+$("chooseBtn").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",e=>loadFile(e.target.files?.[0]));
+$("dropzone").addEventListener("click",e=>{
+  if(e.target.closest("button")) return;
+  $("fileInput").click();
+});
+$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("drag");});
+$("dropzone").addEventListener("dragleave",()=> $("dropzone").classList.remove("drag"));
+$("dropzone").addEventListener("drop",e=>{
+  e.preventDefault();$("dropzone").classList.remove("drag");
+  loadFile(e.dataTransfer.files?.[0]);
+});
+$("reloadBtn").addEventListener("click",()=>$("fileInput").click());
+$("resetBtn").addEventListener("click",()=>{
+  if(!originalData) return;
+  if(!confirm(L("恢复到刚载入的原始数据？当前尚未导出的合并操作会丢失。","Restore the original data? Unsaved changes will be lost."))) return;
+  workingData=clone(originalData);undoStack=[];otpEntries.forEach(entry=>entry.applied=false);renderWorkspace();toast(L("已恢复原始数据","Original data restored"));
+});
+$("undoBtn").addEventListener("click",()=>{
+  if(!undoStack.length) return;
+  const snapshot=undoStack.pop();
+  workingData.items=snapshot.items;
+  otpEntries.forEach((entry,index)=>entry.applied=!!snapshot.otpApplied[index]);
+  renderWorkspace();toast(L("已撤销上一步","Last action undone"));
+});
+$("autoBtn").addEventListener("click",mergeAllSafe);
+$("otpParseBtn").addEventListener("click",()=>{
+  try{
+    const parsed=parseOtpText($("otpText").value);
+    otpEntries=parsed.map((entry,index)=>({...entry,id:index,applied:false,suggestionIndex:suggestOtpTarget(entry)}));
+    renderOtpPreview();
+    otpMessage(`${L("成功解析 ","Parsed ")}${otpEntries.length}${L(" 条验证码。请逐条确认绑定目标；没有匹配网站的验证码可以保留为独立记录。"," codes. Verify each match or keep codes separate.")}`);
+  }catch(error){otpMessage(error.message||L("解析验证码失败。","Could not parse codes."),true);}
+});
+$("otpFileBtn").addEventListener("click",()=>$("otpFileInput").click());
+$("otpFileInput").addEventListener("change",async event=>{
+  const files=[...(event.target.files||[])];
+  if(!files.length) return;
+  try{
+    const chunks=[];
+    for(const file of files) chunks.push(await readOtpFile(file));
+    $("otpText").value=chunks.join("\n");
+    const parsed=parseOtpText($("otpText").value);
+    otpEntries=parsed.map((entry,index)=>({...entry,id:index,applied:false,suggestionIndex:suggestOtpTarget(entry)}));
+    renderOtpPreview();
+    otpMessage(`${L("已从 ","Files read: ")}${files.length}${L(" 个文件中解析出 ",". Codes found: ")}${otpEntries.length}${L(" 条验证码。二维码识别在本机浏览器内完成，没有上传图片。",". QR images were processed locally.")}`);
+  }catch(error){otpMessage(error.message||L("读取验证码文件失败。","Cannot read code file."),true);}
+  finally{event.target.value="";}
+});
+$("otpApplyBtn").addEventListener("click",applyOtpImport);
+$("otpClearBtn").addEventListener("click",()=>{
+  if(!confirm(L("清除当前待导入的验证码列表？已写入保险库的记录不会删除。","Clear pending codes? Imported items will remain."))) return;
+  otpEntries=[];$("otpPreview").classList.add("hidden");$("otpMessage").classList.add("hidden");$("otpText").value="";
+});
+$("exportBtn").addEventListener("click",exportJson);
+
+
+let english=!/^zh/i.test(navigator.language);
+const L=(cn,en)=>english?en:cn;
+const labels=new Map([
+  [
+    "Bitwarden 密码库整理助手 v1.0.0",
+    "Bitwarden Vault Cleaner v1.0.0"
+  ],
+  [
+    "按完整网址去重。子域名、端口、页面路径、参数或密码不同，都会分开保留。",
+    "Compare full URLs. Different subdomains, ports, paths, query strings and passwords stay separate."
+  ],
+  [
+    "🔒 仅在当前浏览器本地处理",
+    "🔒 Local processing only"
+  ],
+  [
+    "导入完整保险库 JSON",
+    "Open a full vault JSON"
+  ],
+  [
+    "检查重复项并合并",
+    "Review and merge"
+  ],
+  [
+    "导出后导回 Bitwarden",
+    "Export for Bitwarden"
+  ],
+  [
+    "导入密码库文件",
+    "Open your vault"
+  ],
+  [
+    "选择 Bitwarden 或 BitMerger 导出的 JSON 文件。建议使用完整保险库导出文件。",
+    "Choose a complete JSON export from Bitwarden or BitMerger."
+  ],
+  [
+    "把 JSON 文件拖到这里",
+    "Drop your JSON file here"
+  ],
+  [
+    "或从电脑中选择文件。文件不会上传到服务器。",
+    "Or choose a local file. Nothing is uploaded."
+  ],
+  [
+    "选择 JSON 文件",
+    "Choose JSON file"
+  ],
+  [
+    "重新选择",
+    "Choose another file"
+  ],
+  [
+    "恢复原始数据",
+    "Restore original"
+  ],
+  [
+    "安全提醒",
+    "Protect your data"
+  ],
+  [
+    "请只在可信任的个人电脑上使用。明文 JSON 等同于密码清单；不要上传、发送或放进网盘。处理完成后，及时删除不再需要的明文文件。此页面不联网、不使用第三方脚本，也不会把数据写入浏览器长期存储。",
+    "A plaintext vault contains your passwords. Use a trusted computer, keep the file offline and remove unnecessary copies. This tool has no external dependencies and does not store vault data in browser storage."
+  ],
+  [
+    "导入 Google Authenticator 验证码",
+    "Import Google Authenticator codes"
+  ],
+  [
+    "先导入 Bitwarden JSON，再导入 Google Authenticator 转移二维码内容或 otpauth 验证器链接。",
+    "Open your vault first, then paste a migration QR payload or authenticator links."
+  ],
+  [
+    "验证码不会自动乱绑",
+    "Check each suggestion"
+  ],
+  [
+    "工具会根据账号、条目名称和发行方给出匹配建议；只有你确认后才写入对应 Bitwarden 登录项。找不到匹配项的验证码可以作为独立登录记录保存，之后再补网址。",
+    "Suggestions use the account, item name and issuer. Confirm the destination or save the code as a standalone item."
+  ],
+  [
+    "粘贴 Google Authenticator 转移二维码解码得到的 otpauth-migration://offline?data=... 内容，或一条/多条 otpauth://totp/... 链接。",
+    "Paste otpauth-migration://offline?data=... or one or more otpauth://totp/... links."
+  ],
+  [
+    "解析粘贴内容",
+    "Parse text"
+  ],
+  [
+    "上传二维码图片 / TXT / CSV / JSON",
+    "Choose QR image, TXT, CSV or JSON"
+  ],
+  [
+    "验证码匹配确认",
+    "Review authenticator matches"
+  ],
+  [
+    "逐条选择绑定目标，或保留为独立验证码记录。",
+    "Choose a login for each code or keep it separate."
+  ],
+  [
+    "0 条验证码",
+    "0 codes"
+  ],
+  [
+    "按选择导入验证码",
+    "Import selected codes"
+  ],
+  [
+    "清除待导入列表",
+    "Clear pending list"
+  ],
+  [
+    "把库内独立验证码绑定到已有登录项",
+    "Link standalone codes to existing logins"
+  ],
+  [
+    "建议先合并安全组。选择独立验证码，再核对网站、子域名和账号。只列出验证码栏为空的登录项，密钥始终隐藏。",
+    "Merge safe groups first. Verify the site, subdomain and account. Only logins with empty authenticator fields are listed. Secrets stay hidden."
+  ],
+  [
+    "1　选择独立验证码",
+    "1　Choose a standalone code"
+  ],
+  [
+    "2　查找登录项",
+    "2　Find a login"
+  ],
+  [
+    "输入网站、账号或页面路径",
+    "Search by site, account or path"
+  ],
+  [
+    "绑定后移除独立记录（包括它的备注和其他字段）",
+    "Remove the standalone item after linking, including its notes and other fields"
+  ],
+  [
+    "确认绑定",
+    "Confirm link"
+  ],
+  [
+    "撤销上一步",
+    "Undo last action"
+  ],
+  [
+    "当前登录记录",
+    "Logins"
+  ],
+  [
+    "保险库中的登录项",
+    "Current vault"
+  ],
+  [
+    "重复候选组",
+    "Candidate groups"
+  ],
+  [
+    "含信息不完整的待核对组",
+    "Includes incomplete entries"
+  ],
+  [
+    "可安全合并",
+    "Safe to merge"
+  ],
+  [
+    "凭据和关键字段一致",
+    "Matching credentials and key fields"
+  ],
+  [
+    "需要人工检查",
+    "Manual review"
+  ],
+  [
+    "点击跳到待检查记录 ↓",
+    "Jump to next review ↓"
+  ],
+  [
+    "完全相同，保留最新",
+    "Keep the latest identical copy"
+  ],
+  [
+    "登录项只忽略记录 ID、创建及修改时间，其余内容逐项比较。完全相同的副本按最后修改时间保留整条，缺失时用创建时间，时间相同时优先创建较晚的，再按文件顺序取第一条。",
+    "Every field must match except the item ID, creation date and revision date. We keep the entire most recently modified item, using creation time if needed. Ties favor later creation, then the first entry in file order."
+  ],
+  [
+    "其他记录",
+    "Other logins"
+  ],
+  [
+    "逐字比较用户名、完整网址和匹配设置。多个网址必须全部一致。不同页面即使密码相同也分开保留。除完全相同的副本外，缺少网址或用户名、特殊网址和匹配规则的记录，仅在名称和已有账号、网址信息相同时列入人工检查。密码、验证码、名称或其他关键字段不同则分别保留。列表隐藏查询参数和片段，但比较时仍包含它们。",
+    "Usernames, full URLs and match settings must agree. We compare every address, including hidden query strings and fragments. Different pages stay separate. Incomplete or unusual entries with matching names and available account and URL data are flagged for review. Differences in passwords, codes, names or other key fields prevent automatic merging."
+  ],
+  [
+    "重复项检查",
+    "Review duplicates"
+  ],
+  [
+    "点击「显示密码」查看完整内容，30 秒后自动隐藏。橙色组可逐条核对，未勾选的记录全部保留。",
+    "Show a password for 30 seconds. Review amber groups individually. Unchecked entries stay in the vault."
+  ],
+  [
+    "合并全部安全组",
+    "Merge all safe groups"
+  ],
+  [
+    "导出整理后的 JSON",
+    "Export cleaned JSON"
+  ],
+  [
+    "导回 Bitwarden",
+    "Import into Bitwarden"
+  ],
+  [
+    "① 打开网页保险库",
+    "① Open your web vault"
+  ],
+  [
+    "登录 vault.bitwarden.com，先确认已备份原保险库。",
+    "Back up your original vault first."
+  ],
+  [
+    "② 使用导入功能",
+    "② Import data"
+  ],
+  [
+    "进入工具 → 导入数据，格式选择 Bitwarden (json)。",
+    "Choose Tools → Import data and select Bitwarden (json)."
+  ],
+  [
+    "③ 先在临时库测试",
+    "③ Test in an empty vault"
+  ],
+  [
+    "导入会新增记录，不会自动覆盖旧记录。不要把整理后的完整文件直接导入仍有旧数据的主库。",
+    "Importing adds items. Importing a full export into a populated vault can create duplicates."
+  ],
+  [
+    "验证码导入支持 Google Authenticator 转移数据（otpauth-migration）、otpauth URI，以及带 secret/issuer/name 列的 CSV/JSON；二维码图片仅在浏览器支持 BarcodeDetector 时本地识别。不同子域名及不同页面不列为重复候选。本工具只处理 JSON 中的登录记录及其可见字段。附件文件本体不包含在普通 JSON 导出中；Passkey、组织项目及其他特殊字段请在导出后单独核验。",
+    "Supports Google Authenticator transfers, otpauth links and CSV or JSON with secret, issuer and name fields. Local QR scanning requires BarcodeDetector. Only login items are processed. Verify attachments, passkeys and organization items separately."
+  ]
+]);
+const texts=[];
+const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){
+  const node=walker.currentNode, v=node.data.trim();
+  if(labels.has(v))texts.push([node,node.data,node.data.replace(v,labels.get(v))]);
+}
+const placeholders=[...document.querySelectorAll('[placeholder]')].map(el=>[el,el.placeholder]);
+function localize(){
+  document.documentElement.lang=L('zh-CN','en');
+  for(const [node,cn,en] of texts)node.data=L(cn,en);
+  for(const [el,v] of placeholders)el.placeholder=L(v,labels.get(v)||v);
+  $('language').textContent=L('English','简体中文');
+  $('loginTarget').setAttribute('aria-label',L('选择要绑定的登录项','Select a login to link'));
+}
+$('language').onclick=()=>{
+  hideSecrets();
+  const choices=[...document.querySelectorAll('[data-otp-choice]')].map(e=>e.value);
+  const keeps=[...document.querySelectorAll('input[type=radio]:checked')].map(e=>[e.name,e.value]);
+  english=!english;localize();clearError();
+  $('otpMessage').classList.add('hidden');$('toast').classList.add('hidden');
+  if(workingData){
+    $('fileName').textContent=L('已载入：','Loaded: ')+sourceName;
+    renderWorkspace();
+    document.querySelectorAll('[data-otp-choice]').forEach((e,i)=>{if(choices[i]!=null)e.value=choices[i]});
+    for(const [name,value] of keeps){
+      const radio=document.querySelector('input[name="'+name+'"][value="'+value+'"]');
+      if(radio)radio.checked=true;
+    }
+  }
+};
+localize();
+</script>
+</body></html>
