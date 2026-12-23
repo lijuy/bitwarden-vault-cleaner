@@ -2,9 +2,11 @@
 
 **v1.0.0** · 简体中文 / English · 单文件离线使用 · No installation
 
-[下载 HTML / Download HTML](https://github.com/lijuy/bitwarden-vault-cleaner/releases/latest/download/bitwarden-vault-cleaner.html) · [English guide](#english)
+[在线打开 / Open online](https://lijuy.github.io/bitwarden-vault-cleaner/) · [下载 HTML / Download HTML](https://github.com/lijuy/bitwarden-vault-cleaner/releases/latest/download/bitwarden-vault-cleaner.html) · [English guide](#english)
 
 ## 中文指南
+
+在线版可用模拟数据体验。处理真实密码库时，建议下载并核验 HTML 后断网打开。
 
 在本地整理 Bitwarden 和 Vaultwarden 的未加密 JSON 导出文件。无需安装，打开 HTML 后可断网使用，右上角可切换语言。
 
@@ -23,6 +25,8 @@
 **请勿将保险库、验证码、明文 JSON 或带真实账号的截图上传至 GitHub。** 页面不调用外部服务，不写入浏览器持久存储。导出文件仍为明文，请妥善保管。
 
 ## English
+
+Try the online version with sample data. For a real vault, download and verify the HTML file, then open it offline.
 
 Clean up unencrypted Bitwarden or Vaultwarden JSON exports in a single offline HTML file. Use the top-right language button to switch languages.
 
